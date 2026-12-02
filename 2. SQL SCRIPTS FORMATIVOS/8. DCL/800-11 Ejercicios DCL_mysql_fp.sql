@@ -1,0 +1,181 @@
+-- ============================================================================
+-- GUIÓN DE COMANDOS DCL EN MYSQL 8.0+ (1.º FP - ASIR / DAM / DAW)
+-- (Gestión de Usuarios, Privilegios con GRANT/REVOKE y Roles)
+-- ============================================================================
+-- REQUISITO PREVIO: Ejecutar conectado como 'root' o usuario con privilegio GRANT OPTION.
+-- Se apoya sobre la base de datos 'fp_empresa_db' y su tabla 'empleados'.
+
+-- ============================================================================
+-- 0. SCRIPT DE CREACIÓN E INSERCIÓN DE DATOS DE PRUEBA (ENTORNO DE PRÁCTICA)
+-- ============================================================================
+DROP DATABASE IF EXISTS fp_empresa_db;
+CREATE DATABASE fp_empresa_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE fp_empresa_db;
+
+CREATE TABLE departamentos (
+    id_dept INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    ubicacion VARCHAR(50) NOT NULL,
+    presupuesto DECIMAL(10, 2) NOT NULL
+);
+
+CREATE TABLE empleados (
+    id_emp INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    apellidos VARCHAR(80) NOT NULL,
+    puesto VARCHAR(50) NOT NULL,
+    salario DECIMAL(8, 2) NOT NULL,
+    fecha_alta DATE NOT NULL,
+    comision DECIMAL(8, 2) DEFAULT NULL,
+    id_dept INT,
+    CONSTRAINT fk_emp_dept FOREIGN KEY (id_dept) REFERENCES departamentos(id_dept)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+INSERT INTO departamentos (nombre, ubicacion, presupuesto) VALUES
+('Desarrollo', 'Madrid', 150000.00),
+('Sistemas y Redes', 'Madrid', 120000.00),
+('Ciberseguridad', 'Barcelona', 180000.00),
+('Soporte Técnico', 'Valencia', 75000.00),
+('Recursos Humanos', 'Sevilla', 60000.00);
+
+INSERT INTO empleados (nombre, apellidos, puesto, salario, fecha_alta, comision, id_dept) VALUES
+('Ana', 'García López', 'Desarrolladora Backend', 3200.00, '2021-03-15', 250.00, 1),
+('Carlos', 'Martínez Ruiz', 'Administrador de Sistemas', 2950.00, '2020-06-01', NULL, 2),
+('Elena', 'Sánchez Pérez', 'Analista SOC', 3600.00, '2022-01-10', 400.00, 3),
+('David', 'Fernández Gómez', 'Desarrollador Frontend', 2800.00, '2023-09-01', 150.00, 1),
+('Laura', 'Jiménez Díaz', 'Técnico de Soporte', 1950.00, '2023-11-20', NULL, 4),
+('Javier', 'Moreno Torres', 'Arquitecto Cloud', 4100.00, '2019-05-12', 500.00, 2),
+('Sofía', 'Álvarez Romero', 'Pentester', 3450.00, '2021-10-05', 300.00, 3),
+('Pablo', 'Navarro Gil', 'Técnico de Selección', 2100.00, '2022-07-18', NULL, 5),
+('Marta', 'Domínguez Castro', 'Desarrolladora Fullstack', 3350.00, '2020-11-30', 200.00, 1),
+('Diego', 'Vázquez Ortiz', 'Técnico de Soporte', 1850.00, '2024-02-01', NULL, 4);
+USE instituto_fp;
+
+-- ============================================================================
+-- BLOQUE A: CREACIÓN DE USUARIOS Y CONSULTA DE PRIVILEGIOS
+-- ============================================================================
+
+-- Limpieza previa por si se reejecuta el script en clase
+DROP USER IF EXISTS 'profesor_fp'@'localhost';
+DROP USER IF EXISTS 'secretaria_fp'@'localhost';
+DROP USER IF EXISTS 'alumno_consulta'@'%';
+DROP USER IF EXISTS 'admin_centro'@'localhost';
+
+-- Ejercicio A1: Crea un usuario llamado 'profesor_fp' que solo pueda conectarse
+-- desde 'localhost' con la contraseña 'ClaveProfe123!'.
+CREATE USER 'profesor_fp'@'localhost' IDENTIFIED BY 'ClaveProfe123!';
+
+-- Ejercicio A2: Crea un usuario 'secretaria_fp'@'localhost' con contraseña 'ClaveSecre123!'
+-- y otro usuario 'alumno_consulta'@'%' (conexión desde cualquier host) con clave 'Alumno123!'.
+CREATE USER 'secretaria_fp'@'localhost' IDENTIFIED BY 'ClaveSecre123!';
+CREATE USER 'alumno_consulta'@'%' IDENTIFIED BY 'Alumno123!';
+
+-- Ejercicio A3: Crea un usuario 'admin_centro'@'localhost' cuya contraseña expire cada 90 días.
+CREATE USER 'admin_centro'@'localhost' IDENTIFIED BY 'AdminCentro123!'
+PASSWORD EXPIRE INTERVAL 90 DAY;
+
+-- Ejercicio A4: Comprueba los usuarios creados en el servidor y muestra los privilegios
+-- iniciales del usuario 'profesor_fp'@'localhost'.
+SELECT user, host, account_locked, password_expired FROM mysql.user
+WHERE user IN ('profesor_fp', 'secretaria_fp', 'alumno_consulta', 'admin_centro');
+
+SHOW GRANTS FOR 'profesor_fp'@'localhost';
+
+
+-- ============================================================================
+-- BLOQUE B: ASIGNACIÓN DE PRIVILEGIOS (GRANT) A DISTINTOS NIVELES
+-- ============================================================================
+
+-- Ejercicio B1 (Nivel Global): Concede permiso de solo lectura (SELECT) sobre TODAS
+-- las bases de datos del servidor al usuario 'alumno_consulta'@'%'.
+GRANT SELECT ON *.* TO 'alumno_consulta'@'%';
+
+-- Ejercicio B2 (Nivel Base de Datos): Concede todos los privilegios sobre la base de datos
+-- 'instituto_fp' al usuario 'admin_centro'@'localhost', permitiéndole además delegar
+-- sus permisos a otros usuarios (WITH GRANT OPTION).
+GRANT ALL PRIVILEGES ON instituto_fp.* TO 'admin_centro'@'localhost' WITH GRANT OPTION;
+
+-- Ejercicio B3 (Nivel Tabla): Concede permisos de consulta (SELECT), inserción (INSERT)
+-- y actualización (UPDATE) sobre la tabla 'instituto_fp.alumnos' a 'secretaria_fp'@'localhost'.
+GRANT SELECT, INSERT, UPDATE ON instituto_fp.alumnos TO 'secretaria_fp'@'localhost';
+
+-- Ejercicio B4 (Nivel Columna): Concede al usuario 'profesor_fp'@'localhost' permiso
+-- para ver toda la tabla 'alumnos', pero SOLO permiso de modificación (UPDATE)
+-- sobre la columna 'nota_media'.
+GRANT SELECT ON instituto_fp.alumnos TO 'profesor_fp'@'localhost';
+GRANT UPDATE (nota_media) ON instituto_fp.alumnos TO 'profesor_fp'@'localhost';
+
+-- Verificación de permisos concedidos:
+SHOW GRANTS FOR 'profesor_fp'@'localhost';
+SHOW GRANTS FOR 'secretaria_fp'@'localhost';
+
+
+-- ============================================================================
+-- BLOQUE C: REVOCACIÓN DE PRIVILEGIOS (REVOKE)
+-- ============================================================================
+
+-- Ejercicio C1: Revoca el permiso de inserción (INSERT) sobre la tabla 'alumnos'
+-- al usuario 'secretaria_fp'@'localhost'.
+REVOKE INSERT ON instituto_fp.alumnos FROM 'secretaria_fp'@'localhost';
+
+-- Ejercicio C2: Revoca el permiso de actualización sobre la columna 'nota_media'
+-- al usuario 'profesor_fp'@'localhost'.
+REVOKE UPDATE (nota_media) ON instituto_fp.alumnos FROM 'profesor_fp'@'localhost';
+
+-- Ejercicio C3: Revoca el privilegio global SELECT al usuario 'alumno_consulta'@'%'.
+REVOKE SELECT ON *.* FROM 'alumno_consulta'@'%';
+
+-- Ejercicio C4: Revoca TODOS los privilegios y la opción de delegar (GRANT OPTION)
+-- al usuario 'admin_centro'@'localhost'.
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'admin_centro'@'localhost';
+
+-- Verificación tras revocar:
+SHOW GRANTS FOR 'secretaria_fp'@'localhost';
+SHOW GRANTS FOR 'admin_centro'@'localhost';
+
+
+-- ============================================================================
+-- BLOQUE D: GESTIÓN DE ROLES (CREATE ROLE, GRANT ROLE, SET DEFAULT ROLE)
+-- ============================================================================
+
+DROP ROLE IF EXISTS 'rol_docente', 'rol_lectura';
+
+-- Ejercicio D1: Crea dos roles llamados 'rol_docente' y 'rol_lectura'.
+CREATE ROLE 'rol_docente', 'rol_lectura';
+
+-- Ejercicio D2: Asigna permiso de SELECT sobre 'instituto_fp.*' al 'rol_lectura',
+-- y permisos de SELECT, INSERT, UPDATE sobre 'instituto_fp.alumnos' al 'rol_docente'.
+GRANT SELECT ON instituto_fp.* TO 'rol_lectura';
+GRANT SELECT, INSERT, UPDATE ON instituto_fp.alumnos TO 'rol_docente';
+
+-- Ejercicio D3: Asigna el 'rol_docente' al usuario 'profesor_fp'@'localhost'
+-- y el 'rol_lectura' al usuario 'alumno_consulta'@'%'.
+GRANT 'rol_docente' TO 'profesor_fp'@'localhost';
+GRANT 'rol_lectura' TO 'alumno_consulta'@'%';
+
+-- Ejercicio D4: Activa los roles por defecto para ambos usuarios (imprescindible en MySQL
+-- para que el rol esté activo nada más iniciar sesión) y comprueba los permisos efectivos.
+SET DEFAULT ROLE ALL TO 'profesor_fp'@'localhost';
+SET DEFAULT ROLE ALL TO 'alumno_consulta'@'%';
+
+SHOW GRANTS FOR 'profesor_fp'@'localhost' USING 'rol_docente';
+
+
+-- ============================================================================
+-- BLOQUE E: MANTENIMIENTO DE SEGURIDAD (BLOQUEO, CLAVES Y BORRADO)
+-- ============================================================================
+
+-- Ejercicio E1: Cambia la contraseña del usuario 'secretaria_fp'@'localhost' a 'NuevaClave2026!'.
+ALTER USER 'secretaria_fp'@'localhost' IDENTIFIED BY 'NuevaClave2026!';
+
+-- Ejercicio E2: Bloquea temporalmente la cuenta del usuario 'alumno_consulta'@'%'
+-- (ACCOUNT LOCK) sin eliminar el usuario ni sus permisos.
+ALTER USER 'alumno_consulta'@'%' ACCOUNT LOCK;
+
+-- Ejercicio E3: Desbloquea la cuenta del usuario 'alumno_consulta'@'%' (ACCOUNT UNLOCK).
+ALTER USER 'alumno_consulta'@'%' ACCOUNT UNLOCK;
+
+-- Ejercicio E4: Elimina definitivamente al usuario 'admin_centro'@'localhost' y el rol 'rol_lectura'.
+DROP USER 'admin_centro'@'localhost';
+DROP ROLE 'rol_lectura';
