@@ -50,8 +50,6 @@ INSERT INTO empleados (nombre, apellidos, puesto, salario, fecha_alta, comision,
 ('Pablo', 'Navarro Gil', 'Técnico de Selección', 2100.00, '2022-07-18', NULL, 5),
 ('Marta', 'Domínguez Castro', 'Desarrolladora Fullstack', 3350.00, '2020-11-30', 200.00, 1),
 ('Diego', 'Vázquez Ortiz', 'Técnico de Soporte', 1850.00, '2024-02-01', NULL, 4);
-USE instituto_fp;
-
 -- ============================================================================
 -- BLOQUE A: CREACIÓN DE USUARIOS Y CONSULTA DE PRIVILEGIOS
 -- ============================================================================
@@ -92,19 +90,19 @@ SHOW GRANTS FOR 'profesor_fp'@'localhost';
 GRANT SELECT ON *.* TO 'alumno_consulta'@'%';
 
 -- Ejercicio B2 (Nivel Base de Datos): Concede todos los privilegios sobre la base de datos
--- 'instituto_fp' al usuario 'admin_centro'@'localhost', permitiéndole además delegar
+-- 'fp_empresa_db' al usuario 'admin_centro'@'localhost', permitiéndole además delegar
 -- sus permisos a otros usuarios (WITH GRANT OPTION).
-GRANT ALL PRIVILEGES ON instituto_fp.* TO 'admin_centro'@'localhost' WITH GRANT OPTION;
+GRANT ALL PRIVILEGES ON fp_empresa_db.* TO 'admin_centro'@'localhost' WITH GRANT OPTION;
 
 -- Ejercicio B3 (Nivel Tabla): Concede permisos de consulta (SELECT), inserción (INSERT)
--- y actualización (UPDATE) sobre la tabla 'instituto_fp.alumnos' a 'secretaria_fp'@'localhost'.
-GRANT SELECT, INSERT, UPDATE ON instituto_fp.alumnos TO 'secretaria_fp'@'localhost';
+-- y actualización (UPDATE) sobre la tabla 'fp_empresa_db.empleados' a 'secretaria_fp'@'localhost'.
+GRANT SELECT, INSERT, UPDATE ON fp_empresa_db.empleados TO 'secretaria_fp'@'localhost';
 
 -- Ejercicio B4 (Nivel Columna): Concede al usuario 'profesor_fp'@'localhost' permiso
--- para ver toda la tabla 'alumnos', pero SOLO permiso de modificación (UPDATE)
--- sobre la columna 'nota_media'.
-GRANT SELECT ON instituto_fp.alumnos TO 'profesor_fp'@'localhost';
-GRANT UPDATE (nota_media) ON instituto_fp.alumnos TO 'profesor_fp'@'localhost';
+-- para ver toda la tabla 'empleados', pero SOLO permiso de modificación (UPDATE)
+-- sobre la columna 'comision'.
+GRANT SELECT ON fp_empresa_db.empleados TO 'profesor_fp'@'localhost';
+GRANT UPDATE (comision) ON fp_empresa_db.empleados TO 'profesor_fp'@'localhost';
 
 -- Verificación de permisos concedidos:
 SHOW GRANTS FOR 'profesor_fp'@'localhost';
@@ -115,13 +113,13 @@ SHOW GRANTS FOR 'secretaria_fp'@'localhost';
 -- BLOQUE C: REVOCACIÓN DE PRIVILEGIOS (REVOKE)
 -- ============================================================================
 
--- Ejercicio C1: Revoca el permiso de inserción (INSERT) sobre la tabla 'alumnos'
+-- Ejercicio C1: Revoca el permiso de inserción (INSERT) sobre la tabla 'empleados'
 -- al usuario 'secretaria_fp'@'localhost'.
-REVOKE INSERT ON instituto_fp.alumnos FROM 'secretaria_fp'@'localhost';
+REVOKE INSERT ON fp_empresa_db.empleados FROM 'secretaria_fp'@'localhost';
 
--- Ejercicio C2: Revoca el permiso de actualización sobre la columna 'nota_media'
+-- Ejercicio C2: Revoca el permiso de actualización sobre la columna 'comision'
 -- al usuario 'profesor_fp'@'localhost'.
-REVOKE UPDATE (nota_media) ON instituto_fp.alumnos FROM 'profesor_fp'@'localhost';
+REVOKE UPDATE (comision) ON fp_empresa_db.empleados FROM 'profesor_fp'@'localhost';
 
 -- Ejercicio C3: Revoca el privilegio global SELECT al usuario 'alumno_consulta'@'%'.
 REVOKE SELECT ON *.* FROM 'alumno_consulta'@'%';
@@ -144,10 +142,10 @@ DROP ROLE IF EXISTS 'rol_docente', 'rol_lectura';
 -- Ejercicio D1: Crea dos roles llamados 'rol_docente' y 'rol_lectura'.
 CREATE ROLE 'rol_docente', 'rol_lectura';
 
--- Ejercicio D2: Asigna permiso de SELECT sobre 'instituto_fp.*' al 'rol_lectura',
--- y permisos de SELECT, INSERT, UPDATE sobre 'instituto_fp.alumnos' al 'rol_docente'.
-GRANT SELECT ON instituto_fp.* TO 'rol_lectura';
-GRANT SELECT, INSERT, UPDATE ON instituto_fp.alumnos TO 'rol_docente';
+-- Ejercicio D2: Asigna permiso de SELECT sobre 'fp_empresa_db.*' al 'rol_lectura',
+-- y permisos de SELECT, INSERT, UPDATE sobre 'fp_empresa_db.empleados' al 'rol_docente'.
+GRANT SELECT ON fp_empresa_db.* TO 'rol_lectura';
+GRANT SELECT, INSERT, UPDATE ON fp_empresa_db.empleados TO 'rol_docente';
 
 -- Ejercicio D3: Asigna el 'rol_docente' al usuario 'profesor_fp'@'localhost'
 -- y el 'rol_lectura' al usuario 'alumno_consulta'@'%'.
